@@ -1,4 +1,4 @@
-const MAKS_SKS = 24;
+const MAKS_SKS = 20; // PR regresi: menurunkan batas SKS dari 24 ke 20
 
 class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
