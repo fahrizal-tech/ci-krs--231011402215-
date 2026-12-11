@@ -1,0 +1,81 @@
+name: Continuous Testing KRS
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  unit-api:
+    name: Unit & API Test + Keamanan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - name: Jalankan Unit Test & Keamanan
+        run: npm run test:unit-api
+
+  api-postman:
+    name: API Test via Newman / Postman
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - name: Jalankan Server KRS
+        run: node src/server.js &
+      - name: Tunggu Server Siap
+        run: npx wait-on http://localhost:3000/health --timeout 15000
+      - name: Regresi Postman
+        run: npm run regression
+
+  e2e-ui:
+    name: Otomasi UI (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - name: Install Browser Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Jalankan Test E2E
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  perf-k6:
+    name: Smoke Test Beban (k6)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Jalankan Server KRS
+        run: node src/server.js &
+      - name: Tunggu Server Siap
+        run: npx wait-on http://localhost:3000/health --timeout 15000
+      - name: Install k6
+        run: |
+          sudo gpg -k || true
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install k6 -y
+      - name: Jalankan k6 Smoke Test
+        run: k6 run -e TIPE=smoke perf/krs-load.js
