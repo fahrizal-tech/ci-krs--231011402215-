@@ -1,5 +1,7 @@
 # Praktik Pertemuan 10–12 — API dan Halaman Web KRS
 
+[![Continuous Testing KRS](https://github.com/fahrizal-tech/ci-krs--231011402215-/actions/workflows/ci.yml/badge.svg)](https://github.com/fahrizal-tech/ci-krs--231011402215-/actions)
+
 API sederhana untuk latihan integration, regression, smoke, dan API testing (pertemuan 10),
 ditambah halaman web KRS untuk latihan otomasi UI dengan Playwright (pertemuan 11).
 Server memakai modul bawaan Node.js (tanpa Express), jadi cukup Node.js 18 ke atas.
