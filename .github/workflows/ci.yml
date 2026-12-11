@@ -31,9 +31,20 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - name: Jalankan Server KRS
-        run: node src/server.js &
+        run: nohup node src/server.js > server.log 2>&1 &
       - name: Tunggu Server Siap
-        run: npx wait-on http://localhost:3000/health --timeout 15000
+        run: |
+          for i in {1..15}; do
+            if curl -s http://localhost:3000/health | grep -q "ok"; then
+              echo "Server KRS siap!"
+              exit 0
+            fi
+            echo "Menunggu server... ($i/15)"
+            sleep 1
+          done
+          echo "Server gagal startup! Log:"
+          cat server.log
+          exit 1
       - name: Regresi Postman
         run: npm run regression
 
@@ -67,9 +78,20 @@ jobs:
         with:
           node-version: 20
       - name: Jalankan Server KRS
-        run: node src/server.js &
+        run: nohup node src/server.js > server.log 2>&1 &
       - name: Tunggu Server Siap
-        run: npx wait-on http://localhost:3000/health --timeout 15000
+        run: |
+          for i in {1..15}; do
+            if curl -s http://localhost:3000/health | grep -q "ok"; then
+              echo "Server KRS siap!"
+              exit 0
+            fi
+            echo "Menunggu server... ($i/15)"
+            sleep 1
+          done
+          echo "Server gagal startup! Log:"
+          cat server.log
+          exit 1
       - name: Install k6
         run: |
           sudo gpg -k || true
